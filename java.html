@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Method Overloading Simulatot </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Roboto+Mono:wght@400;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #8094a3; }
+        .card { box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15); }
+        .btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); font-weight: 600; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); }
+        .btn:active { transform: translateY(0); }
+        .balance-display { font-family: 'Roboto Mono', monospace; font-size: 3.5rem; font-weight: 800; }
+        #transaction-log { max-height: 280px; overflow-y: auto; scroll-behavior: smooth; }
+        .rupee::before { content: "₹"; }
+        #transaction-log::-webkit-scrollbar { width: 8px; }
+        #transaction-log::-webkit-scrollbar-thumb { background: #8abed8; border-radius: 10px; }
+        #transaction-log::-webkit-scrollbar-track { background: #eff6ff; }
+    </style>
+</head>
+<body class="p-4 sm:p-10 min-h-screen flex items-start justify-center">
+
+    <div class="w-full max-w-4xl bg-white p-6 md:p-10 rounded-3xl card space-y-8">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-center border-b pb-4 text-sky-700">
+            Bank Account Status
+        </h1>
+        <p class="text-center text-sm text-gray-600">
+        </p>
+        <div class="bg-sky-50 p-6 rounded-xl text-center border border-sky-200">
+            <p class="text-sm font-medium text-sky-600">Account Holder: <span id="account-holder" class="font-bold">Rahul Sharma</span></p>
+            <p class="text-sm font-medium text-sky-600 mb-4">Account No: <span id="account-number" class="font-bold">1234567890</span></p>
+            <p class="text-xl text-sky-700 font-bold mb-2">Current Balance</p>
+            <span id="current-balance" class="balance-display text-sky-900 rupee"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-5 rounded-xl border">
+            <div class="space-y-2">
+                <label for="amount-input" class="block text-lg font-bold text-gray-700">Transaction Amount</label>
+                <input type="number" id="amount-input" value="1000" min="1" step="0.01" class="w-full p-3 border-2 border-sky-300 rounded-lg focus:ring-sky-500 focus:border-sky-500 text-xl font-mono">
+            </div>
+
+            <div class="space-y-2">
+                <label for="aux-input" class="block text-lg font-bold text-gray-700">Auxiliary Input (Cheque/UPI/Card)</label>
+                <input type="text" id="aux-input" placeholder="e.g., CHQ12345 or rahul@upi or VISA1234" value="CHQ12345" class="w-full p-3 border-2 border-sky-300 rounded-lg focus:ring-sky-500 focus:border-sky-500 text-xl font-mono">
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-2xl font-bold text-emerald-700 border-b pb-2">Deposit Operations (3)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button onclick="handleDeposit('cash')" class="btn p-4 rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200">
+                    Cash Deposit
+                    <span class="block text-xs opacity-90 mt-1 font-mono">deposit(<span class="font-bold"></span>amount)</span>
+                </button>
+                <button onclick="handleDeposit('cheque')" class="btn p-4 rounded-xl text-white bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-200">
+                    Cheque Deposit
+                    <span class="block text-xs opacity-90 mt-1 font-mono">deposit(<span class="font-bold"></span>amount,<span class="font-bold"></span>chequeNo)</span>
+                </button>
+                <button onclick="handleDeposit('upi')" class="btn p-4 rounded-xl text-white bg-emerald-400 hover:bg-emerald-500 shadow-lg shadow-emerald-200">
+                    UPI Deposit
+                    <span class="block text-xs opacity-90 mt-1 font-mono">deposit(<span class="font-bold"></span>upiId,<span class="font-bold"></span>amount)</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-2xl font-bold text-red-700 border-b pb-2">Withdrawal Operations (2)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button onclick="handleWithdraw('cash')" class="btn p-4 rounded-xl text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-200">
+                    Cash Withdrawal
+                    <span class="block text-xs opacity-90 mt-1 font-mono">withdraw(<span class="font-bold"></span>amount)</span>
+                </button>
+                <button onclick="handleWithdraw('atm')" class="btn p-4 rounded-xl text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-200">
+                    ATM Withdrawal
+                    <span class="block text-xs opacity-90 mt-1 font-mono">withdraw(<span class="font-bold"></span>card,<span class="font-bold"></span>amount)</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-xl font-bold text-gray-800 border-b pb-2">Transaction History</h2>
+            <div id="transaction-log" class="bg-white p-4 rounded-lg text-sm text-gray-700 space-y-2 border border-gray-300">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class BankAccount {
+            #accountNumber;
+            #accountHolder;
+            #balance;
+
+            constructor(accountNumber, accountHolder, initialBalance) {
+                this.#accountNumber = accountNumber;
+                this.#accountHolder = accountHolder;
+                this.#balance = initialBalance;
+                logTransaction({ success: true, message: `Account initialized for ${accountHolder}.`, signature: "BankAccount Constructor" }, 'info');
+            }
+
+            formatCurrency(amount) {
+                return amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            deposit(arg1, arg2) {
+                const argsCount = arguments.length;
+                let amount;
+
+                if (argsCount === 1 && typeof arg1 === 'number') {
+                    amount = parseInt(arg1);
+                    if (isNaN(amount) || amount <= 0) return { success: false, message: "Invalid cash deposit amount (must be an integer > 0)." };
+                    
+                    this.#balance += amount;
+                    return { success: true, signature: "deposit(int amount)", message: `Cash deposit of ₹${amount} successful.` };
+                
+                } else if (argsCount === 2) {
+                    if (typeof arg1 === 'number' && typeof arg2 === 'string') {
+                        amount = parseFloat(arg1);
+                        if (isNaN(amount) || amount <= 0 || arg2.trim().length < 5) return { success: false, message: "Invalid cheque deposit details (amount > 0 and Cheque No required)." };
+                        
+                        this.#balance += amount;
+                        return { success: true, signature: "deposit(double amount, String chequeNo)", message: `Cheque deposit of ₹${amount.toFixed(2)} (Cheque # ${arg2}) successful.` };
+                    
+                    } else if (typeof arg1 === 'string' && typeof arg2 === 'number') {
+                        amount = parseFloat(arg2);
+                        if (isNaN(amount) || amount <= 0 || !arg1.includes('@')) return { success: false, message: "Invalid UPI deposit details (amount > 0 and valid UPI ID required)." };
+                        
+                        this.#balance += amount;
+                        return { success: true, signature: "deposit(String upiId, double amount)", message: `UPI deposit of ₹${amount.toFixed(2)} (ID: ${arg1}) successful.` };
+                    }
+                }
+                
+                return { success: false, message: "Deposit failed: Argument combination did not match any defined overloaded signature." };
+            }
+
+            withdraw(arg1, arg2) {
+                const argsCount = arguments.length;
+                let amount;
+
+                if (argsCount === 1 && typeof arg1 === 'number') {
+                    amount = parseInt(arg1);
+                    if (isNaN(amount) || amount <= 0) return { success: false, message: "Invalid cash withdrawal amount (must be an integer > 0)." };
+                    
+                    if (this.#balance < amount) return { success: false, message: "Insufficient balance for Cash withdrawal!" };
+                    
+                    this.#balance -= amount;
+                    return { success: true, signature: "withdraw(int amount)", message: `Cash withdrawal of ₹${amount} successful.` };
+                
+                } else if (argsCount === 2) {
+                    if (typeof arg1 === 'string' && typeof arg2 === 'number') {
+                        amount = parseInt(arg2);
+                        if (isNaN(amount) || amount <= 0 || arg1.trim().length < 5) return { success: false, message: "Invalid ATM withdrawal details (amount > 0 and Card ID required)." };
+                        
+                        if (this.#balance < amount) return { success: false, message: "Insufficient balance for ATM withdrawal!" };
+                        
+                        this.#balance -= amount;
+                        return { success: true, signature: "withdraw(String atmCard, int amount)", message: `ATM withdrawal of ₹${amount} using Card: ${arg1} successful.` };
+                    }
+                }
+                
+                return { success: false, message: "Withdrawal failed: Argument combination did not match any defined overloaded signature." };
+            }
+
+            getBalance() {
+                return this.#balance;
+            }
+        }
+
+        let account;
+        const balanceElement = document.getElementById('current-balance');
+        const accHolderElement = document.getElementById('account-holder');
+        const accNumberElement = document.getElementById('account-number');
+        const amountInput = document.getElementById('amount-input');
+        const auxInput = document.getElementById('aux-input');
+        const logElement = document.getElementById('transaction-log');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            account = new BankAccount("1234567890", "Rahul Sharma", 5000.00);
+            updateUI();
+        });
+
+        function updateUI() {
+            balanceElement.textContent = account.formatCurrency(account.getBalance());
+        }
+
+        function logTransaction(result, type = 'log') {
+            const isError = !result.success || type === 'error';
+            const colorClass = isError ? 'text-red-800 bg-red-100 border-red-300' :
+                             (type === 'info' ? 'text-sky-800 bg-sky-100 border-sky-300' : 'text-gray-800 bg-emerald-100 border-emerald-300');
+            const prefix = isError ? 'ERROR' : (type === 'info' ? 'INFO' : 'SUCCESS');
+            
+            const signature = result.signature ? `<span class="font-mono text-sm text-sky-600 mr-2 border border-sky-300 bg-white px-2 py-0.5 rounded-md shadow-inner">${result.signature}</span>` : '';
+
+            const newLogEntry = document.createElement('p');
+            newLogEntry.className = `p-3 rounded-lg ${colorClass} text-base font-semibold border-l-4`;
+            newLogEntry.innerHTML = `${signature}<span class="font-bold">${prefix}:</span> ${result.message}`;
+
+            if (logElement.firstChild && logElement.firstChild.textContent.includes('Click an operation button')) {
+                 logElement.innerHTML = '';
+            }
+            logElement.prepend(newLogEntry);
+            
+            logElement.scrollTop = 0; 
+        }
+
+        function getAmount() {
+            const amount = parseFloat(amountInput.value);
+            return isNaN(amount) ? 0 : amount;
+        }
+
+        function handleDeposit(type) {
+            const amount = getAmount();
+            const auxDetail = auxInput.value.trim();
+            let result;
+
+            switch (type) {
+                case 'cash':
+                    result = account.deposit(Math.floor(amount));
+                    break;
+                case 'cheque':
+                    result = account.deposit(amount, auxDetail); 
+                    break;
+                case 'upi':
+                    result = account.deposit(auxDetail, amount);
+                    break;
+                default:
+                    return;
+            }
+
+            logTransaction(result, result.success ? 'log' : 'error');
+            if (result.success) updateUI();
+        }
+
+        function handleWithdraw(type) {
+            const amount = getAmount();
+            const auxDetail = auxInput.value.trim();
+            let result;
+
+            switch (type) {
+                case 'cash':
+                    result = account.withdraw(Math.floor(amount));
+                    break;
+                case 'atm':
+                    result = account.withdraw(auxDetail, Math.floor(amount));
+                    break;
+                default:
+                    return;
+            }
+
+            logTransaction(result, result.success ? 'log' : 'error');
+            if (result.success) updateUI();
+        }
+    </script>
+</body>
+</html>
